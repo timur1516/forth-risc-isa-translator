@@ -1,15 +1,20 @@
-# Forth. Транслятор и модель
+# Forth. Translator and Model
 
 ---
 
-- Выполнил: Ступин Тимур Русланович, P3208
-- `forth | risc | harv | hw | tick | binary | trap | mem | pstr | prob2 | superscalar`
+![Forth](https://img.shields.io/badge/Forth-language-blue)
+![RISC](https://img.shields.io/badge/RISC-ISA-orange)
+![Harvard](https://img.shields.io/badge/Harvard-architecture-green)
+![Python](https://img.shields.io/badge/Python-3.12+-yellow)
+![Pytest](https://img.shields.io/badge/pytest-golden_tests-brightgreen)
 
-## Язык программирования
+>A Forth-like language translator + a RISC/Harvard CPU model with interrupts, memory-mapped I/O, and golden tests.
 
-### Синтаксис
+## Programming language
 
-Расширенная форма Бэкуса-Наура:
+### Syntax
+
+Extended Backus–Naur Form:
 
 ```ebnf
 program ::= term EOF
@@ -99,160 +104,166 @@ literal ::= '"' ascii-symbol'"'
 memory-block-size ::= [1; 2^31 - 1]
 ```
 
-### Семантика
+### Semantics
 
-- `<number>` -- положить значение `number` на вершину стека
-- `<extended-number>.` -- положить значение двойной точности `extended-number` на стек (на вершине стека лежит старшая
-  часть)
-- `+` -- сложить два верхних элемента стека и положить результат на стек. Операнды убираются со стека
-- `-` -- вычесть первое значение на стеке из второго и положить результат на стек. Операнды убираются со стека
-- `*` -- перемножить два верхних элемента стека и результат положить на стек. Операнды убираются со стека
-- `/` -- разделить нацело второй элемент стека на первый и положить результат на стек. Операнды убираются со стека
-- `2+` -- сложить два числа двойной точности и положить результата на стек. Операнды убираются со стека
-- `2-` -- вычесть верхнее число двойной точности, из числа ниже него и положить результата на стек. Операнды убираются
-  со стека
-- `2*` -- перемножить два верхних элемента стека и положить результат в виде числа двойной точности на стек. Операнды
-  убираются со стека
-- `and` -- выполнить операцию побитового `И` между двумя верхними элементами стека и результат положить на стек.
-  Операнды убираются со стека
-- `or` -- выполнить операцию побитового `ИЛИ` между двумя верхними элементами стека и результат положить на стек.
-  Операнды убираются со стека
-- `not` -- выполнить операцию побитового `НЕ` над верхним элементом стека
-- `xor` -- выполнить операцию побитового `XOR` между двумя верхними элементами стека и результат положить на стек.
-  Операнды убираются со стека
-- `=` -- сравнить на равенство первый и второй элементы стека и положить результат на стек. Операнды убираются со стека
-- `!=` -- сравнить на неравенство первый и второй элементы стека и положить результат на стек. Операнды убираются со
-  стека
-- `>` -- проверить что второй элемент стека строго больше первого и положить результат на стек. Операнды убираются со
-  стека
-- `<` -- проверить что второй элемент стека строго меньше первого и положить результат на стек. Операнды убираются со
-  стека
-- `>=` -- проверить что второй элемент стека больше либо равен первого и положить результат на стек. Операнды убираются
-  со стека
-- `<=` -- проверить что второй элемент стека меньше либо равен первого и положить результат на стек. Операнды убираются
-  со стека
-- `dup` -- продублировать верхний элемент стека
-- `drop` -- удалить верхний элемент стека
-- `swap` -- поменять местами верхний элемент стека и элемент после него
-- `over` -- положить на вершину стека элемент через один от текущей вершины стека
-- `2dup` -- аналогично `dup`, но для числа двойной точности
-- `2drop` -- аналогично `drop`, но для числа двойной точности
-- `2swap` -- аналогично `swap`, но для числа двойной точности
-- `2over` -- аналогично `over`, но для числа двойной точности
-- `store` -- взять верхний элемент стека и сохранить его по адресу хранящемуся во втором элементе стека. И значение и
-  адрес убираются со стека
-- `load` -- взять адрес из первого элемента стека и положить значение, хранящееся по этому адрес на стек. Адрес
-  убирается со стека
-- `2store` -- аналогично `store`, но для числа двойной точности. В начале в память записывается старшая часть, затем
-  младшая
-- `2load` -- аналогично `load`, но для числа двойной точности. На вершине стека будет лежать старшая часть
-- `print` -- взять верхний элемент со стека и вывести его в стандартный поток вывода
-- `read` -- прочитать значение из стандартного потока ввода и положить его на стек
-- `begin_int <block> end_int` -- определить обработчик прерывания
-- `if <block> then` -- если значение верхнего элемента стека истинно, выполнить набор инструкций из `block`. При
-  проверке элемент убирается со стека
-- `if <block1> else <block2> then` -- если значение верхнего элемента стека истинно, выполнить набор инструкций из
-  `block1`, иначе выполнить набор инструкций из `block2`. При проверке элемент убирается со стека
-- `begin <block> until` -- если после того как выполнены инструкции из `block` значение верхнего элемента стека истинно,
-  то блок выполняется ещё раз. При проверке элемент убирается со стека
-- `var <name>` -- объявить переменную с именем `name`. При этом переменная привязывается к конкретной ячейке памяти
-- `2var <name>` -- объявить переменную двойной точности с именем `name`. При этом выделяется 2 ячейки памяти, а
-  переменная привязывается к адресу первой. Само число хранится в виде старшей и младшей части. Старшая часть
-  размещается в памяти раньше младшей
-- `str <name> " <literal>"` -- объявление строкового литерала с именем `name`. Литерал сохранятся в памяти в виде
-  паскаль-строки. Переменная привязана к адресу начала строки (фактически ячейке в которой хранится длинна строки)
-- `alloc <name> <size>` -- выделение блока памяти размера `size` с именем `name`. Размер указывается в ячейках памяти.
-  Переменная привязывается к адресу начала блока
-- `: <name> <body> ;` -- создать объявление с именем `name` и содержимым `body`
-- `<definition-name>` -- на этапе компиляции данное значение заменяется блоком, соответствующим указанному объявлению
-- `<variable-name>` -- положить на вершину стека адрес переменной с именем `variable-name`
-- `en_int` -- разрешение прерываний
-- `di_int` -- запрет прерываний
+* `<number>` -- push the value `number` onto the top of the stack
+* `<extended-number>.` -- push the double-precision value `extended-number` onto the stack (the most significant part is
+  on top of the stack)
+* `+` -- add the two top elements of the stack and push the result onto the stack. Operands are removed from the stack
+* `-` -- subtract the first value on the stack from the second one and push the result onto the stack. Operands are
+  removed from the stack
+* `*` -- multiply the two top elements of the stack and push the result onto the stack. Operands are removed from the
+  stack
+* `/` -- integer-divide the second stack element by the first one and push the result onto the stack. Operands are
+  removed from the stack
+* `2+` -- add two double-precision numbers and push the result onto the stack. Operands are removed from the stack
+* `2-` -- subtract the top double-precision number from the one below it and push the result onto the stack. Operands
+  are removed from the stack
+* `2*` -- multiply the two top stack elements and push the result as a double-precision number onto the stack. Operands
+  are removed from the stack
+* `and` -- perform bitwise `AND` on the two top stack elements and push the result onto the stack. Operands are removed
+  from the stack
+* `or` -- perform bitwise `OR` on the two top stack elements and push the result onto the stack. Operands are removed
+  from the stack
+* `not` -- perform bitwise `NOT` on the top stack element
+* `xor` -- perform bitwise `XOR` on the two top stack elements and push the result onto the stack. Operands are removed
+  from the stack
+* `=` -- compare the first and second stack elements for equality and push the result onto the stack. Operands are
+  removed from the stack
+* `!=` -- compare the first and second stack elements for inequality and push the result onto the stack. Operands are
+  removed from the stack
+* `>` -- check that the second stack element is strictly greater than the first one and push the result onto the stack.
+  Operands are removed from the stack
+* `<` -- check that the second stack element is strictly less than the first one and push the result onto the stack.
+  Operands are removed from the stack
+* `>=` -- check that the second stack element is greater than or equal to the first one and push the result onto the
+  stack. Operands are removed from the stack
+* `<=` -- check that the second stack element is less than or equal to the first one and push the result onto the
+  stack. Operands are removed from the stack
+* `dup` -- duplicate the top stack element
+* `drop` -- remove the top stack element
+* `swap` -- swap the top stack element with the one below it
+* `over` -- push onto the stack the element one below the current top
+* `2dup` -- like `dup`, but for a double-precision number
+* `2drop` -- like `drop`, but for a double-precision number
+* `2swap` -- like `swap`, but for a double-precision number
+* `2over` -- like `over`, but for a double-precision number
+* `store` -- take the top stack element and store it at the address contained in the second stack element. Both the value
+  and the address are removed from the stack
+* `load` -- take the address from the first stack element and push the value stored at that address onto the stack. The
+  address is removed from the stack
+* `2store` -- like `store`, but for a double-precision number. The most significant part is written first, then the least
+  significant part
+* `2load` -- like `load`, but for a double-precision number. The most significant part will be on top of the stack
+* `print` -- take the top stack element and output it to the standard output stream
+* `read` -- read a value from the standard input stream and push it onto the stack
+* `begin_int <block> end_int` -- define an interrupt handler
+* `if <block> then` -- if the top stack element is true, execute the instructions from `block`. The checked element is
+  removed from the stack
+* `if <block1> else <block2> then` -- if the top stack element is true, execute `block1`, otherwise execute `block2`. The
+  checked element is removed from the stack
+* `begin <block> until` -- if after executing the instructions from `block` the top stack element is true, then the block
+  is executed again. The checked element is removed from the stack
+* `var <name>` -- declare a variable named `name`. The variable is bound to a specific memory cell
+* `2var <name>` -- declare a double-precision variable named `name`. Two memory cells are allocated, and the variable is
+  bound to the address of the first one. The number is stored as most- and least-significant parts. The most significant
+  part is placed in memory before the least significant part
+* `str <name> " <literal>"` -- declare a string literal named `name`. The literal is stored in memory as a Pascal string.
+  The variable is bound to the start address of the string (effectively the cell that stores the string length)
+* `alloc <name> <size>` -- allocate a memory block of size `size` named `name`. The size is specified in memory cells.
+  The variable is bound to the start address of the block
+* `: <name> <body> ;` -- create a definition named `name` with body `body`
+* `<definition-name>` -- at compile time this value is replaced by the block corresponding to the specified definition
+* `<variable-name>` -- push onto the stack the address of the variable named `variable-name`
+* `en_int` -- enable interrupts
+* `di_int` -- disable interrupts
 
-### Комментарии
+### Comments
 
-Начинаются со знака `\` и идут до конца строки.
+Start with `\` and continue until the end of the line.
 
-### Включение кода из других файлов
+### Including code from other files
 
-- Реализовано при помощи конструкции `#include "path_to_file"`
-- Выполняет текстовую подстановку всего содержимого указанного файла вместо строки с `#inlude`
-- Реализована базовая поддержка повторных включений, через сохранение путей к уже подключённым файлам в `set`
+* Implemented using the `#include "path_to_file"` construct
+* Performs a textual substitution of the entire contents of the specified file instead of the line with `#inlude`
+* Basic support for repeated includes is implemented by storing paths of already included files in a `set`
 
-### Особенности реализации
+### Implementation details
 
-- Циклы и условия могут быть только внутри определений (`definition`)
-- Поддерживается произвольный уровень вложенности циклов и условий
-- В ситуациях когда происходят проверки на истинность за `false` принимается нулевое значение, а любое другое значение
-  считается равным `true`
-- Все определения (`definition`) заменяются на своё содержимое на этапе трансляции
-- Все блоки обработки прерываний объединяются в один
-- При сохранении строковых литералов они размещаются по одному символу в ячейку памяти, без плотной упаковки
+* Loops and conditions can only appear inside definitions (`definition`)
+* Arbitrary nesting depth of loops and conditions is supported
+* In situations where truthiness is checked, `false` is the zero value, and any other value is considered `true`
+* All definitions (`definition`) are replaced by their content at translation time
+* All interrupt handlers are merged into a single one
+* When storing string literals, they are placed one character per memory cell, without tight packing
 
-### Порядок выполнения
+### Execution order
 
-Программа выполняется последовательно, одна инструкция за другой.
+The program executes sequentially, one instruction after another.
 
-### Память
+### Memory
 
-- Распределяется статически на этапе трансляции
-- Является общей для всей программы
-- Строковые литералы и блоки данных хранятся в памяти в формате Pascal-string
-- Память для переменных и блоков данных выделяется статически и заполняется нулевыми значениями
-- Стек является частью памяти и растёт вниз от больших адресов к меньшим
+* Allocated statically at translation time
+* Shared for the entire program
+* String literals and data blocks are stored in memory in Pascal-string format
+* Memory for variables and data blocks is allocated statically and initialized to zero
+* The stack is part of memory and grows downward from higher addresses to lower ones
 
-### Области видимости
+### Scopes
 
-Все данные расположены в одной глобальной области видимости.
+All data lives in a single global scope.
 
-### Типизация, виды литералов
+### Typing, literal kinds
 
-В языке определены четыре вида литералов:
+The language defines four kinds of literals:
 
-- Строковые
-- Целочисленные
-- Целочисленные, двойной точности
-- Блоки данных
+* String
+* Integer
+* Double-precision integer
+* Data blocks
 
-Типизация отсутствует, так как переменные вводимые пользователем являются указателями на ячейку памяти и не привязаны к
-типу.
+There is no typing, because user-defined variables are pointers to a memory cell and are not bound to a type.
 
-## Организация памяти
+## Memory organization
 
-- Гарвардская архитектура
-- Размер машинного слова:
+* Harvard architecture
 
-    - Память команд: 32 бита
-    - Память данных: 32 бита
+* Machine word size:
 
-- Имеет линейное адресное пространство
-- В памяти данных хранятся строковые литералы, переменные и блоки данных
-- В памяти команд хранятся инструкции для выполнения
-- Взаимодействие с памятью данных происходит через конструкции `load` и `store`
-- Виды адресации:
+  * Instruction memory: 32 bits
+  * Data memory: 32 bits
 
-    - Прямая абсолютная
-    - Относительная
+* Linear address space
 
-- Минимальная единица данных -- машинное слово (4 байта), соответственно адресация выполняется по машинным словам
+* Data memory stores string literals, variables, and data blocks
 
-> Решение об адресации по машинным словам было мотивировано следующими особенностями данной модели:
+* Instruction memory stores instructions to execute
+
+* Interaction with data memory happens via `load` and `store`
+
+* Addressing modes:
+
+  * Direct absolute
+  * Relative
+
+* The minimal data unit is a machine word (4 bytes), so addressing is performed in machine words
+
+> The decision to use machine-word addressing was motivated by the following properties of this model:
 >
-> - Строки в памяти хранятся не плотно
-> - Минимальная единица данных с которой позволяет работать язык forth это машинное слово
-> - Внешние устройства выдают одно машинное слово за раз
+> * Strings are not stored densely in memory
+> * The minimal data unit that the forth language can work with is the machine word
+> * External devices output one machine word at a time
 
-- Данные в памяти хранятся в формате Big-endian
-- Строковые литералы размещаются в памяти в формате Pascal-string, по одному символу в ячейку памяти (без плотной
-  упаковки)
-- Целочисленные литералы загружаются прямой загрузкой в случае если их значение помещается в 21 бит аргумента
-  непосредственной загрузки. Иначе загрузка происходит в 2 этапа, с использованием операции `lui`
-- Целочисленные литералы двойной точности хранятся в двух ячейках и загружаются как два целочисленных литерала. При
-  размещении в стеке и памяти старшее слово размещается раньше младшего
-- Блоки данных хранятся в памяти в виде непрерывной последовательности ячеек в pascal-представлении, соответственно
-  сначала идёт длинна блока, а затем сами данные
-- Все переменные отображаются в память на этапе трансляции
-- В начале памяти данных зарезервировано место для ячеек ввода-вывода
+* Data is stored in memory in Big-endian format
+* String literals are stored in memory in Pascal-string format, one character per memory cell (without tight packing)
+* Integer literals are loaded directly if their value fits into the 21-bit immediate argument. Otherwise loading happens in
+  two stages using `lui`
+* Double-precision integer literals are stored in two cells and loaded as two integer literals. When placed on the stack
+  and in memory, the most significant word is placed before the least significant word
+* Data blocks are stored in memory as a contiguous sequence of cells in Pascal representation: first the length, then the
+  data
+* All variables are mapped to memory at translation time
+* At the start of data memory, space is reserved for input/output cells
 
 ```plaintext
           Data memory
@@ -270,112 +281,109 @@ memory-block-size ::= [1; 2^31 - 1]
 +------------------------------+
 ```
 
-### Регистры
+### Registers
 
-В модели присутствуют следующие регистры общего назначения:
+The model includes the following general-purpose registers:
 
-- `SP` -- указатель стека
-- `T0` -- вспомогательный регистр
-- `T1` -- вспомогательный регистр
-- `T2` -- вспомогательный регистр
-- `T3` -- вспомогательный регистр
-- `ZERO` -- машинный 0
+* `SP` -- stack pointer
+* `T0` -- temporary register
+* `T1` -- temporary register
+* `T2` -- temporary register
+* `T3` -- temporary register
+* `ZERO` -- machine zero
 
-Для адресации по памяти инструкций используется регистр `PC`.
+Instruction memory addressing uses register `PC`.
 
-Для работы с прерываниями в модели также присутствуют следующие регистры:
+For interrupts, the model also includes the following registers:
 
-- `PC_BUF` -- регистр для сохранения `PC` при переходе к подпрограмме обработки прерываний
-- `INT_RQ` -- регистр хранящий флаг запроса прерывания. Устанавливается устройством ввода. Может быть сброшен
-  специальным сигналом
-- `INT_ADDR` -- регистр хранящий адрес подпрограммы обработки прерываний (задаётся перед запуском модели)
-- `INT_EN` -- регистр хранящие флаг, который определяет разрешены ли прерывания (по умолчанию сброшен). Может быть
-  установлен или сброшен специальными сигналами
-- `STATE` -- регистр хранящий состояние процессора. Меняет значения циклически по специальному сигналу
+* `PC_BUF` -- register to save `PC` when jumping to the interrupt handler subroutine
+* `INT_RQ` -- register holding the interrupt request flag. Set by the input device. Can be cleared by a special signal
+* `INT_ADDR` -- register holding the interrupt handler subroutine address (set before running the model)
+* `INT_EN` -- register holding the flag that determines whether interrupts are enabled (cleared by default). Can be set or
+  cleared by special signals
+* `STATE` -- register holding the CPU state. Changes cyclically by a special signal
 
-> Решение использовать один регистр для хранения адреса подпрограммы обработки прерываний вместо векторов
-> прерываний было обусловлено тем, что задание не предполагает наличие более одного внешнего устройства.
+> The decision to use a single register for the interrupt handler address instead of interrupt vectors was made because
+> the assignment does not предполагает more than one external device.
 
-Для сохранения состояния регистров общего назначения при появлении прерывания в модели используется
-`shadow register file`, который содержит все регистры общего назначения кроме `ZERO`
+To save the general-purpose register state on an interrupt, the model uses a
+`shadow register file`, which contains all general-purpose registers except `ZERO`
 
-> Решение использовать `shadow register file` вместо стандартного для risc сохранения регистров в стек было принято
-> из-за того, что язык forth полностью строится на стеке, а значит заполнять его какими-либо данными помимо тех что
-> предполагаются программой не рационально.
+> The decision to use a `shadow register file` instead of the standard RISC approach of saving registers to the stack was
+> made because the forth language is entirely stack-based, so filling it with any data other than what the program
+> expects is not rational.
 >
-> Альтернатива в виде введения двух стеков не была реализована ввиду излишнего усложнения организации работы с памятью.
+> An alternative with two stacks was not implemented due to unnecessary complexity in memory organization.
 
-## Система команд
+## Instruction set
 
-### Особенности процессора
+### CPU features
 
-- Доступ к памяти осуществляется при помощи инструкций `load` и `store`
-- Устройство ввода-вывода: `memory-mapped`, ввод и вывод привязаны к $0$-му и $1$-му адресу в памяти данных
-  соответственно
-- Ввод осуществляется по прерыванию
-- Адрес подпрограммы обработки прерываний задаётся в регистре `INT_ADDR` перед запуском модели
-- Разрешение или запрет прерываний можно задать установкой флага в регистре `INT_EN`
-- По умолчанию прерывания запрещены
-- Перед переходом к подпрограмме обработки прерываний регистры общего назначения сохраняются в `shadow register file`
-- Так как язык `forth` построен на использовании стека, подпрограммы обработки прерываний не должны изменять состояние
-  стека. В случае если это произойдёт, поведение не определено, так как указатель стека будет возвращён в состояние до
-  начала обработки прерывания
+* Memory access is performed using `load` and `store`
+* I/O device: `memory-mapped`; input and output are mapped to addresses $0$ and $1$ in data memory respectively
+* Input is interrupt-driven
+* Interrupt handler address is set in `INT_ADDR` before running the model
+* Interrupts can be enabled/disabled by setting the flag in `INT_EN`
+* Interrupts are disabled by default
+* Before jumping to the interrupt handler, general-purpose registers are saved into the `shadow register file`
+* Since `forth` is stack-based, interrupt handlers must not change the stack state. If they do, behavior is undefined,
+  because the stack pointer will be restored to the state before the interrupt began
 
-### Набор инструкций
+### Instruction set
 
-| Название | Синтаксис               | Число тактов | Мнемоника                                                                                  | Описание                                                                                                    |
-|:---------|-------------------------|:-------------|:-------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------|
-| `lui`    | `lui <rd> <k>`          | 1            | `rd <- k << 8`                                                                             | Выполняет прямую загрузку значения `k`, сдвинутого влево на 8 бит в регистр `rd`                            |
-| `j`      | `j <k>`                 | 1            | `pc <- pc + k`                                                                             | Выполняет переход через смещение на `k` относительно `PC`                                                   |
-| `sw`     | `sw <rs1> <rs2> <k>`    | 2            | `M[rs1 + k] <- rs2`                                                                        | Выполняет сохранение значения из регистра `rs2` по адресу записанному в регистр `rs1`                       |
-| `lw`     | `lw <rs1> <rd> <k>`     | 2            | `rd <- M[rs1 + k]`                                                                         | Выполняет сохранение значения из памяти по адресу записанному в регистр `rs1` в регистр `rd`                |
-| `addi`   | `addi <rs1> <rd> <k>`   | 1            | `rd <- rs1 + k`                                                                            | Выполняет сохранение увеличенное на `k` значения регистра `rs1` в регистр `rd`                              |
-| `jr`     | `jr <rs1> <k>`          | 1            | `rd <- pc + 1; pc <- rs1 + k`                                                              | Выполняет переход через смещение на `k` относительно `rs1` с сохранением адреса следующей инструкции в `rd` |
-| `beq`    | `beq <rs1> <rs2> <k>`   | 2            | `zero <- rs1 - rs2; IF zero_flag THEN pc <- pc + k`                                        | Выполняет переход через смещение на `k` относительно `PC` в случае равенства `rs1` и `rs2`                  |
-| `bne`    | `bne <rs1> <rs2> <k>`   | 2            | `zero <- rs1 - rs2; IF NOT zero_flag THEN pc <- pc + k`                                    | Выполняет переход через смещение на `k` относительно `PC` в случае НЕ равенства `rs1` и `rs2`               |
-| `bgt`    | `bgt <rs1> <rs2> <k>`   | 2            | `zero <- rs1 - rs2; IF NOT zero_flag AND negative_flag == overflow_flag THEN pc <- pc + k` | Выполняет переход через смещение на `k` относительно `PC` в случае если `rs1` строго больше `rs2`           |
-| `blt`    | `blt <rs1> <rs2> <k>`   | 2            | `zero <- rs1 - rs2; IF NOT zero_flag AND negative_flag != overflow_flag THEN pc <- pc + k` | Выполняет переход через смещение на `k` относительно `PC` в случае если `rs1` строго меньше `rs2`           |
-| `add`    | `add <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 + rs2`                                                                          | Выполняет суммирование `rs1` и `rs2` сохраняя результат в `rd`                                              |
-| `addс`   | `addс <rs1> <rs2> <rd>` | 1            | `rd <- ((rs1 + rs2) >> WORD_SIZE) & 1`                                                     | Выполняет суммирование `rs1` и `rs2` сохраняя флаг переноса в `rd`                                          |
-| `sub`    | `sub <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 - rs2`                                                                          | Выполняет вычитание `rs2` из `rs1` сохраняя результат в `rd`                                                |
-| `mul`    | `mul <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 * rs2`                                                                          | Выполняет умножение `rs1` на `rs2` сохраняя результат в `rd`                                                |
-| `mulh`   | `mulh <rs1> <rs2> <rd>` | 1            | `rd <- (rs1 * rs2) >> WORD_SIZE`                                                           | Выполняет умножение `rs1` на `rs2` сохраняя старшую часть результат в `rd`                                  |
-| `div`    | `div <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 // rs2`                                                                         | Выполняет целочисленное деление `rs1` на `rs2` сохраняя результат в `rd`                                    |
-| `rem`    | `rem <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 % rs2`                                                                          | Выполняет взятие остатка от деление `rs1` на `rs2` сохраняя результат в `rd`                                |
-| `sll`    | `sll <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 << rs2`                                                                         | Выполняет логический сдвиг `rs1` влево на `rs2` бит сохраняя результат в `rd`                               |
-| `srl`    | `srl <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 >> rs2`                                                                         | Выполняет логический сдвиг `rs1` вправо на `rs2` бит сохраняя результат в `rd`                              |
-| `and`    | `and <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 & rs2`                                                                          | Выполняет побитовое И между `rs1` и `rs2` сохраняя результат в `rd`                                         |
-| `or`     | `or <rs1> <rs2> <rd>`   | 1            | `rd <- rs1 \| rs2`                                                                         | Выполняет побитовое ИЛИ между `rs1` и `rs2` сохраняя результат в `rd`                                       |
-| `xor`    | `xor <rs1> <rs2> <rd>`  | 1            | `rd <- rs1 ^ rs2`                                                                          | Выполняет побитовый XOR между `rs1` и `rs2` сохраняя результат в `rd`                                       |
-| `halt`   | `halt`                  | 1            | `stop`                                                                                     | Выполняет остановку моделирования                                                                           |
-| `eint`   | `eint`                  | 1            | `set_int_en`                                                                               | Разрешает прерывания                                                                                        |
-| `dint`   | `dint`                  | 1            | `rem_int_en`                                                                               | Запрещает прерывания                                                                                        |
-| `rint`   | `rint`                  | 1            | `register_file <- shadow_register_file; pc <- pc_buf; state <- NORMAL`                     | Выполняет выход из подпрограммы обработки прерывания                                                        |
+| Name   | Syntax                  | Cycles | Mnemonic                                                                                   | Description                                                                    |
+| :----- | ----------------------- | :----: | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `lui`  | `lui <rd> <k>`          |    1   | `rd <- k << 8`                                                                             | Loads the immediate value `k` shifted left by 8 bits into register `rd`        |
+| `j`    | `j <k>`                 |    1   | `pc <- pc + k`                                                                             | Jumps by offset `k` relative to `PC`                                           |
+| `sw`   | `sw <rs1> <rs2> <k>`    |    2   | `M[rs1 + k] <- rs2`                                                                        | Stores value from register `rs2` into memory at address in `rs1`               |
+| `lw`   | `lw <rs1> <rd> <k>`     |    2   | `rd <- M[rs1 + k]`                                                                         | Loads value from memory at address in `rs1` into register `rd`                 |
+| `addi` | `addi <rs1> <rd> <k>`   |    1   | `rd <- rs1 + k`                                                                            | Adds immediate `k` to `rs1` and writes the result to `rd`                      |
+| `jr`   | `jr <rs1> <k>`          |    1   | `rd <- pc + 1; pc <- rs1 + k`                                                              | Jumps by offset `k` relative to `rs1`, saving next instruction address in `rd` |
+| `beq`  | `beq <rs1> <rs2> <k>`   |    2   | `zero <- rs1 - rs2; IF zero_flag THEN pc <- pc + k`                                        | Jumps by offset `k` relative to `PC` if `rs1 == rs2`                           |
+| `bne`  | `bne <rs1> <rs2> <k>`   |    2   | `zero <- rs1 - rs2; IF NOT zero_flag THEN pc <- pc + k`                                    | Jumps by offset `k` relative to `PC` if `rs1 != rs2`                           |
+| `bgt`  | `bgt <rs1> <rs2> <k>`   |    2   | `zero <- rs1 - rs2; IF NOT zero_flag AND negative_flag == overflow_flag THEN pc <- pc + k` | Jumps by offset `k` relative to `PC` if `rs1 > rs2`                            |
+| `blt`  | `blt <rs1> <rs2> <k>`   |    2   | `zero <- rs1 - rs2; IF NOT zero_flag AND negative_flag != overflow_flag THEN pc <- pc + k` | Jumps by offset `k` relative to `PC` if `rs1 < rs2`                            |
+| `add`  | `add <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 + rs2`                                                                          | Adds `rs1` and `rs2` and stores the result in `rd`                             |
+| `addс` | `addс <rs1> <rs2> <rd>` |    1   | `rd <- ((rs1 + rs2) >> WORD_SIZE) & 1`                                                     | Adds `rs1` and `rs2` and stores the carry flag into `rd`                       |
+| `sub`  | `sub <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 - rs2`                                                                          | Subtracts `rs2` from `rs1` and stores the result in `rd`                       |
+| `mul`  | `mul <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 * rs2`                                                                          | Multiplies `rs1` by `rs2` and stores the result in `rd`                        |
+| `mulh` | `mulh <rs1> <rs2> <rd>` |    1   | `rd <- (rs1 * rs2) >> WORD_SIZE`                                                           | Multiplies `rs1` by `rs2` and stores the high part of the result in `rd`       |
+| `div`  | `div <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 // rs2`                                                                         | Integer-divides `rs1` by `rs2` and stores the result in `rd`                   |
+| `rem`  | `rem <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 % rs2`                                                                          | Computes `rs1 % rs2` and stores the result in `rd`                             |
+| `sll`  | `sll <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 << rs2`                                                                         | Logical shift left of `rs1` by `rs2` bits and stores the result in `rd`        |
+| `srl`  | `srl <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 >> rs2`                                                                         | Logical shift right of `rs1` by `rs2` bits and stores the result in `rd`       |
+| `and`  | `and <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 & rs2`                                                                          | Bitwise AND of `rs1` and `rs2` into `rd`                                       |
+| `or`   | `or <rs1> <rs2> <rd>`   |    1   | `rd <- rs1 \| rs2`                                                                         | Bitwise OR of `rs1` and `rs2` into `rd`                                        |
+| `xor`  | `xor <rs1> <rs2> <rd>`  |    1   | `rd <- rs1 ^ rs2`                                                                          | Bitwise XOR of `rs1` and `rs2` into `rd`                                       |
+| `halt` | `halt`                  |    1   | `stop`                                                                                     | Stops simulation                                                               |
+| `eint` | `eint`                  |    1   | `set_int_en`                                                                               | Enables interrupts                                                             |
+| `dint` | `dint`                  |    1   | `rem_int_en`                                                                               | Disables interrupts                                                            |
+| `rint` | `rint`                  |    1   | `register_file <- shadow_register_file; pc <- pc_buf; state <- NORMAL`                     | Returns from interrupt handler                                                 |
 
-### Способ кодирования инструкций
+### Instruction encoding
 
-Все инструкции имеют фиксированный размер: $32$ бита.
+All instructions have a fixed size: $32$ bits.
 
-В младших $5$ битах всегда хранится opcode.
+The lowest $5$ bits always store the opcode.
 
-Дальнейшее содержимое бинарного представления инструкции зависит от её типа.
+The remaining binary representation depends on instruction type.
 
-В данной модели процессора выделяется шесть видов инструкций:
+This CPU model defines six instruction types:
 
-1. `R` -- инструкции для выполнения арифметических и логических операций над данными в регистрах. Например `add`, `sub`
-2. `I` -- инструкции, использующие непосредственные (константные) значения. Например `addi`, `lw`
-3. `B` -- инструкции для условных переходов и чтения из памяти. Например `beq`, `bgt`, `sw`
-4. `U` -- инструкции для загрузки больших непосредственных значений в регистры. Например `lui`
-5. `J` -- инструкции для выполнения безусловных переходов со смещением относительно счётчика команд. Например `j`
-6. `JR` -- инструкции для выполнения безусловных переходов со смещением относительно регистра. Например `jr`
+1. `R` -- arithmetic/logical ops on register operands, e.g. `add`, `sub`
+2. `I` -- instructions with immediate (constant) values, e.g. `addi`, `lw`
+3. `B` -- conditional branches and memory writes, e.g. `beq`, `bgt`, `sw`
+4. `U` -- load large immediate values into registers, e.g. `lui`
+5. `J` -- unconditional jump with PC-relative offset, e.g. `j`
+6. `JR` -- unconditional jump with register-relative offset, e.g. `jr`
 
-#### Бинарное представление
+#### Binary representation
 
-Кодирование этих инструкций происходит следующим образом:
+The encoding is as follows:
 
 ```plaintext
 ┌─────┬───────────────────────────────┬─────────┬─────────┬────────┬────────┐
-│ тип │           31...14             │ 13...11 │  10...8 │  7...5 │  4..0  │
+│ type│           31...14             │ 13...11 │  10...8 │  7...5 │  4..0  │
 ├─────┼───────────────────────────────┼─────────┼─────────┼────────┼────────┤
 │  R  │                               │   rs2   │   rs1   │   rd   │ opcode │
 ├─────┼───────────────────────────────┴─────────┼─────────┼────────┼────────┤
@@ -391,10 +399,10 @@ memory-block-size ::= [1; 2^31 - 1]
 └─────┴─────────────────────────────────────────┴─────────┴────────┴────────┘
 ```
 
-Также есть инструкции которые не имеют типа, так как влияют исключительно на состояние процессора. Это инструкции `halt`
+There are also instructions without a type, as they only affect the CPU state. These are `halt`,
 `rint`, `eint`, `dint`.
 
-Их бинарное представление имеет следующий вид:
+Their binary representation:
 
 ```plaintext
 ┌──────────────────────────────────────────────────────────────────┬────────┐
@@ -404,41 +412,41 @@ memory-block-size ::= [1; 2^31 - 1]
 └──────────────────────────────────────────────────────────────────┴────────┘
 ```
 
-Коды операций:
+Opcodes:
 
-- `00000` (`0x00`) -- `lui` -- загрузить верхнюю часть непосредственного значения в регистр
-- `00001` (`0x01`) -- `lw` -- загрузить слово из памяти в регистр
-- `00010` (`0x02`) -- `addi` -- прибавить непосредственное значение к регистру
-- `00011` (`0x03`) -- `add` -- сложить значения двух регистров
-- `00100` (`0x04`) -- `adc` -- сложить и положить перенос в регистр
-- `00101` (`0x05`) -- `sub` -- вычесть значение одного регистра из другого
-- `00110` (`0x06`) -- `mul` -- умножить значения двух регистров
-- `00111` (`0x07`) -- `mulh` -- умножить и взять старшую часть результата
-- `01000` (`0x08`) -- `div` -- разделить значения двух регистров
-- `01001` (`0x09`) -- `rem` -- получить остаток от деления двух регистров
-- `01010` (`0x0A`) -- `sll` -- сдвинуть значение регистра влево
-- `01011` (`0x0B`) -- `srl` -- сдвинуть значение регистра вправо
-- `01100` (`0x0C`) -- `and` -- выполнить побитовое И над двумя регистрами
-- `01101` (`0x0D`) -- `or` -- выполнить побитовое ИЛИ над двумя регистрами
-- `01110` (`0x0E`) -- `xor` -- выполнить побитовое ИСКЛЮЧАЮЩЕЕ ИЛИ над двумя регистрами
-- `01111` (`0x0F`) -- `sw` -- сохранить слово из регистра в память
-- `10000` (`0x10`) -- `beq` -- перейти, если значения двух регистров равны
-- `10001` (`0x11`) -- `bne` -- перейти, если значения двух регистров не равны
-- `10010` (`0x12`) -- `bgt` -- перейти, если значение одного регистра больше другого
-- `10011` (`0x13`) -- `blt` -- перейти, если значение одного регистра меньше другого
-- `10100` (`0x14`) -- `j` -- перейти со смещением относительно счётчика команд
-- `10101` (`0x15`) -- `jr` -- перейти со смещением относительно регистра
-- `10110` (`0x16`) -- `halt` -- остановить выполнение программы
-- `10111` (`0x17`) -- `rint` -- возврат из прерывания
-- `11000` (`0x18`) -- `eint` -- разрешить прерывания
-- `11001` (`0x19`) -- `dint` -- запретить прерывания
+* `00000` (`0x00`) -- `lui` -- load upper part of an immediate value into a register
+* `00001` (`0x01`) -- `lw` -- load word from memory into a register
+* `00010` (`0x02`) -- `addi` -- add immediate value to a register
+* `00011` (`0x03`) -- `add` -- add values of two registers
+* `00100` (`0x04`) -- `adc` -- add and store carry into a register
+* `00101` (`0x05`) -- `sub` -- subtract value of one register from another
+* `00110` (`0x06`) -- `mul` -- multiply values of two registers
+* `00111` (`0x07`) -- `mulh` -- multiply and take the high part of the result
+* `01000` (`0x08`) -- `div` -- divide values of two registers
+* `01001` (`0x09`) -- `rem` -- get remainder of division of two registers
+* `01010` (`0x0A`) -- `sll` -- shift register value left
+* `01011` (`0x0B`) -- `srl` -- shift register value right
+* `01100` (`0x0C`) -- `and` -- bitwise AND on two registers
+* `01101` (`0x0D`) -- `or` -- bitwise OR on two registers
+* `01110` (`0x0E`) -- `xor` -- bitwise XOR on two registers
+* `01111` (`0x0F`) -- `sw` -- store a word from a register into memory
+* `10000` (`0x10`) -- `beq` -- branch if two registers are equal
+* `10001` (`0x11`) -- `bne` -- branch if two registers are not equal
+* `10010` (`0x12`) -- `bgt` -- branch if one register is greater than another
+* `10011` (`0x13`) -- `blt` -- branch if one register is less than another
+* `10100` (`0x14`) -- `j` -- jump with PC-relative offset
+* `10101` (`0x15`) -- `jr` -- jump with register-relative offset
+* `10110` (`0x16`) -- `halt` -- stop program execution
+* `10111` (`0x17`) -- `rint` -- return from interrupt
+* `11000` (`0x18`) -- `eint` -- enable interrupts
+* `11001` (`0x19`) -- `dint` -- disable interrupts
 
-#### JSON представление
+#### JSON representation
 
-- Машинный код сериализуется в JSON список
-- Один элемент списка -- одна инструкция
+* Machine code is serialized as a JSON list
+* One list element equals one instruction
 
-Пример:
+Example:
 
 ```json
 [
@@ -459,278 +467,273 @@ memory-block-size ::= [1; 2^31 - 1]
 ]
 ```
 
-Где:
+Where:
 
-- `address` -- адрес инструкции
-- `opcode` -- код операции
-- `rd`, `rs1`, `rs2`, `imm` -- различные аргументы инструкций
+* `address` -- instruction address
+* `opcode` -- opcode
+* `rd`, `rs1`, `rs2`, `imm` -- various instruction arguments
 
-## Транслятор
+## Translator
 
-Интерфейс командной строки: `translator.py <input_file> <target_instructions_file> <target_data_file>`
+CLI interface: `translator.py <input_file> <target_instructions_file> <target_data_file>`
 
-Реализовано в модуле: [translator](./src/translator)
+Implemented in module: [translator](./src/translator)
 
-Трансляции разделена на несколько этапов:
+Translation is split into multiple stages:
 
-### Прерпроцессинг
+### Preprocessing
 
-- На данном этапе происходит раскрытие макросов, в данном случае только конструкции `#include`
-- Реализовано в модуле [preprocessor](src/translator/preprocessor)
-- В результате получаем текст программы без макросов. В данном случае с раскрытыми конструкциями `#include`
+* This stage expands macros, in this case only the `#include` construct
+* Implemented in module [preprocessor](src/translator/preprocessor)
+* The result is program text without macros; here with expanded `#include` constructs
 
-### Лексер
+### Lexer
 
-- На данном этапе происходит преобразование текста программы в последовательность токенов
-- Реализовано в модуле [lexer](src/translator/lexer)
-- Сами токены описаны в модуле [token](src/translator/token)
+* This stage converts program text into a sequence of tokens
+* Implemented in module [lexer](src/translator/lexer)
+* Token definitions are in module [token](src/translator/token)
 
-### Парсер
+### Parser
 
-- На данном этапе набор токенов обрабатывается в соответствии с грамматикой и преобразуется в AST-дерево
-- Реализовано в модуле [parser](src/translator/parser)
-- Для ускорения процесса трансляции, парсер и лексер работают параллельно, соответственно парсер последовательно
-  обрабатывает новые токены, поступающие от лексера
-- Для более удобного задания правил обработки токенов, в
-  файле [grammar_start_tokens](src/translator/token/grammar_start_tokens.py) определены ожидаемые стартовые токены для
-  основных элементов грамматики
-- Аст дерево и вспомогательные функции для него реализованы в модуле [ast_](src/translator/ast_)
-- Также на этом этапе происходит:
-    - раскрытие пользовательских определений
-    - выделение строковых литералов
-    - создание таблицы символов
-- Помимо проверки синтаксической корректности кода, данный модуль выполняет проверку семантической корректности, а
-  именно:
-    - Переменные и определения объявлены до того как использованы
-    - Нет дублирующихся имён переменных и определений
-- Также производится проверка на соответствие числовых литералов заданным диапазонам допустимых значений
+* This stage processes the token stream according to the grammar and builds an AST
+* Implemented in module [parser](src/translator/parser)
+* To speed up translation, the parser and lexer work in parallel; the parser sequentially processes new tokens coming from
+  the lexer
+* For more convenient rule specification, the
+  file [grammar_start_tokens](src/translator/token/grammar_start_tokens.py) defines expected start tokens for major grammar
+  elements
+* The AST and helper functions are implemented in module [ast_](src/translator/ast_)
+* This stage also performs:
 
-### Генератор кода
+  * expansion of user definitions
+  * extraction of string literals
+  * symbol table creation
+* In addition to syntax correctness checks, this module checks semantic correctness, namely:
 
-- На данном этапе по полученному AST-дереву, таблице символов и списку строковых литералов происходит формирование
-  машинного кода
-- Реализовано в модуле [code_generator](./src/translator/code_generator)
-- Также на этом этапе происходит:
-    - Формирования блока данных (сохранение строковых литералов, выделение памяти для переменных и блоков данных)
-    - Формирование блока обработки прерываний и его добавление к основной программе
+  * Variables and definitions are declared before use
+  * No duplicate variable/definition names
+* It also checks that numeric literals fit the allowed ranges
 
-#### Правила генерации машинного кода
+### Code generator
 
-- В ходе генерации заполняются списки данных, инструкций основной программы и инструкций прерываний
-- Ast дерево обходится рекурсивно, при помощи шаблона visitor, который реализован в
-  классе [ast_node_visitor](src/translator/ast_/ast_node_visitor.py)
-- Все правила генерации, которые предполагаю явное создание инструкций вынесены в
-  файл [instruction_producers](src/translator/code_generator/instruction_producers.py) для большего удобства
-- Данные и инструкции сохраняются в виде специальных объектов каждый из которых помимо основной информации хранит также
-  адрес
-- Переменные, строковые литералы и блоки данных размещаются в памяти последовательно. При этом по
-  мере размещения в таблице символов уточняется адрес соответствующей конструкции, который затем используется при
-  обращениях к памяти
-- Численные литералы в начале преобразуется в бинарное представление, после чего загружаются:
-    - прямой загрузкой (`addi`) если значения входит в диапазон $[-2^{20}, 2^{20}-1]$
-    - загрузкой при помощи `lui` и `addi` иначе
-- Значения двойной точности в начале разбиваются на два машинных слова, после чего выполняется загрузка каждого из них
-  аналогично описанной выше
-- Обработка циклов и условий выполняется при помощи операций условных и безусловных переходов
-- Для корректной обработки условных и безусловны переходов на начальном этапе генерации машинного кода в массив
-  инструкций вводятся заглушки в виде меток и заглушек для переходов. Они заменяются на реальные инструкции после
-  определения адресов
-- Когда списки данных и инструкций сформированы, в конец основной программы добавляется инструкция остановки `halt`,
-  после чего происходит линковка:
-    - Адреса инструкций расставляются последовательно, при этом основной блок инструкций начинается с нуля, а адрес
-      обработчика прерываний можно задать в файле констант [constants](src/constants.py)
-    - Также проверяется, что все инструкции помещаются в памяти инструкций (размер которой также задаются в файле
-      констант) и что основной блок инструкций не перекрывает блок обработки прерываний
-    - Адреса данных проставляются по порядку, при этом адрес начала задаётся в файле констант (так как начальные адреса
-      зарезервированы для операций ввода-вывода)
-- После линовки проиходит разрешение переходов, которое приводит к замене заглушек на реальные инструкции переходов
+* This stage generates machine code from the AST, symbol table, and string literal list
+* Implemented in module [code_generator](./src/translator/code_generator)
+* This stage also performs:
 
-> Так было сделано потому, что до этапа линковки невозможно понять насколько далеко необходимо выполнить переход, а эта
-> информация напрямую влияет на количество инструкций которые будут использованы для выполнения перехода.
+  * Data block construction (saving string literals, allocating memory for variables and data blocks)
+  * Interrupt handler block construction and appending it to the main program
+
+#### Machine code generation rules
+
+* During generation, lists of data, main program instructions, and interrupt instructions are filled
+* The AST is traversed recursively using the visitor pattern implemented in
+  class [ast_node_visitor](src/translator/ast_/ast_node_visitor.py)
+* All generation rules that explicitly create instructions are placed in
+  file [instruction_producers](src/translator/code_generator/instruction_producers.py) for convenience
+* Data and instructions are stored as special objects, each holding its address alongside the core information
+* Variables, string literals, and data blocks are placed sequentially in memory. As placement proceeds, the symbol table
+  updates the address of each construct, which is then used for memory accesses
+* Numeric literals are first converted into binary form and then loaded as:
+
+  * direct load (`addi`) if the value fits in $[-2^{20}, 2^{20}-1]$
+  * `lui` + `addi` otherwise
+* Double-precision values are first split into two machine words and then each is loaded as described above
+* Loops and conditions are implemented using conditional and unconditional jumps
+* To correctly handle conditional and unconditional jumps, the instruction array initially contains stubs in the form of
+  labels and jump placeholders, which are replaced with real instructions after addresses are known
+* Once data and instruction lists are built, a `halt` instruction is appended to the end of the main program, then linking
+  happens:
+
+  * Instruction addresses are assigned sequentially; the main instruction block starts at zero; the interrupt handler
+    address can be set in the constants file [constants](src/constants.py)
+  * It is checked that all instructions fit into instruction memory (size also defined in constants) and that the main
+    block does not overlap the interrupt block
+  * Data addresses are assigned in order; the start address is set in constants (since initial addresses are reserved
+    for I/O)
+* After linking, jump resolution replaces placeholders with real jump instructions
+
+> This was done because before linking it is impossible to know how far the jump must go, and this directly affects the
+> number of instructions needed to implement the jump.
 >
-> Это связано с особенностями кодирования инструкций в riscv, а именно тем что в одну инструкцию невозможно разместить
-> полный 32-х разрядный адрес. Соответственно в случае если нет возможности выполнить переход за одну инструкцию через
-> смещение может быть использован переход относительно регистра при помощи `JR`, но тогда переход будет занимать больше
-> одной инструкции так как необходимо будет выполнить загрузку адреса через `lui` и `addi` после чего выполнить сам
-> переход.
+> This is due to RISC-V instruction encoding limitations: a single instruction cannot contain a full 32-bit address.
+> Therefore, if a one-instruction PC-relative jump is not possible, a register-relative jump via `JR` can be used, but it
+> takes more than one instruction because the address must be loaded via `lui` and `addi`, and then the jump is executed.
 
-## Модель процессора
+## CPU model
 
-Интерфейс командной строки: `machine.py <instructions_bin_file> <data_bin_file> <input_file>`.
+CLI interface: `machine.py <instructions_bin_file> <data_bin_file> <input_file>`.
 
-Реализовано в модуле: [machine](./src/machine).
+Implemented in module: [machine](./src/machine).
 
 ### DataPath
 
-Реализован в классе [DataPath](./src/machine/data_path.py).
+Implemented in class [DataPath](./src/machine/data_path.py).
 
 ![data-path.svg](img/data-path.svg)
 
-Сигналы реализованы в виде методов класса, при этом так как в зависимости от конфигурации мультиплексоров сигналы могу
-иметь разный эффект то возможно несколько реализаций одного и того же сигнала.
+Signals are implemented as class methods. Since signals may have different effects depending on multiplexer
+configuration, there may be multiple implementations of the same signal.
 
-#### Сигналы Data Path
+#### Data Path signals
 
-- `latch_data_address` -- защёлкнуть значение в адрес памяти данных
-- `store_registers` -- защёлкнуть резервный блок регистров
-- `restore_registers` -- защёлкнуть основной блок регистров
-- `data_memory_store` -- записать значение в память
-    - В случае если выбран адрес устройства вывода, значение добавляется в буфер вывода
-    - В случае если выбран адрес устройства ввода, вызывается исключение
-- `data_memory_load` -- прочитать значение из памяти
-    - В случае если выбран адрес устройства ввода, значение берётся из в буфера ввода
-    - В случае если выбран адрес устройства вывода, вызывается исключение
-- `perform_alu_operation` -- выполнения операции АЛУ и установка флагов. В зависимости от сигналов мультиплексоров
-  возможны следующие варианты:
-    - `reg` `reg` -- оба операнда - регистры
-    - `reg` `imm` -- первый операнд - регистр, второй операнд - непосредственное значение, после расширения знака
-    - `reg` `uimm` -- первый операнд - регистр, второй операнд - непосредственное значения, сдвинутое влево на 8 бит
-    - `pc` `imm` -- первый операнд - значения счётчика команд, полученное из Control Unit, а второй - непосредственное
-      значение, после расширения знака
+* `latch_data_address` -- latch the value into the data memory address
+* `store_registers` -- latch the shadow register file
+* `restore_registers` -- latch the main register file
+* `data_memory_store` -- write a value to memory
 
-#### Флаги
+  * If output device address is selected, the value is appended to the output buffer
+  * If input device address is selected, an exception is raised
+* `data_memory_load` -- read a value from memory
 
-Устанавливаются по результату каждой из операций АЛУ.
+  * If input device address is selected, the value is taken from the input buffer
+  * If output device address is selected, an exception is raised
+* `perform_alu_operation` -- perform an ALU operation and set flags. Depending on multiplexer signals, the following
+  variants are possible:
 
-- `zero` -- в результате выполнения операции получен ноль
-- `negative` -- результат отрицательный
-- `overflow` -- в результате выполнения операции возникло переполнение
+  * `reg` `reg` -- both operands are registers
+  * `reg` `imm` -- first operand is a register, second operand is an immediate value after sign extension
+  * `reg` `uimm` -- first operand is a register, second operand is an immediate value shifted left by 8 bits
+  * `pc` `imm` -- first operand is the program counter value from the Control Unit, second operand is an immediate value
+    after sign extension
+
+#### Flags
+
+Set after each ALU operation result:
+
+* `zero` -- result is zero
+* `negative` -- result is negative
+* `overflow` -- overflow occurred during the operation
 
 ### ControlUnit
 
-Реализован в классе [ControlUnit](./src/machine/control_unit.py).
+Implemented in class [ControlUnit](./src/machine/control_unit.py).
 
 ![control-unit.svg](img/control-unit.svg).
 
-- Hardwired (реализовано полностью на Python)
-- Метод `process_next_tick` моделирует выполнение полного цикла инструкции (1-2 такта процессора)
-- `step_counter` необходим для много-тактовых инструкций
+* Hardwired (fully implemented in Python) 🧠
+* Method `process_next_tick` models a full instruction execution cycle (1–2 CPU ticks)
+* `step_counter` is needed for multi-cycle instructions
 
-#### Прерывания
+#### Interrupts
 
-Для обработки прерываний введены состояния процессора:
+CPU states for interrupt handling:
 
-- `NORMAL` -- обычный режим работы, происходит последовательное извлечение инструкций из памяти команд и их
-  выполнение
-- `INT_ENTER` -- в этом режиме происходит сохранение регистров общего назначения в `shadow register file`, и переход
-  к подпрограмме обработки прерывания
-- `INT_BODY` -- этот режим полностью повторяет режим `NORMAL`, за исключением запрета прерываний в нём
+* `NORMAL` -- normal mode: sequential fetch/execute from instruction memory
+* `INT_ENTER` -- saves general-purpose registers into the `shadow register file` and jumps to the interrupt handler
+* `INT_BODY` -- same as `NORMAL`, but interrupts are disabled
 
-Прерываний разрешены только в состоянии `NORMAL`.
+Interrupts are only enabled in state `NORMAL`.
 
-Состояние процессора хранится в регистре `STATE` и по сигналу может меняться на следующее. Соответственно получается
-следующий цикл смены состояний:
+The CPU state is stored in register `STATE` and can be shifted by a signal. This yields the following cycle:
 
 ```plaintext
 NORMAL  -->   INT_ENTER  -->  INT_BODY  --> NORMAL  -->   ...
 ```
 
-##### Цикл обработки прерываний
+##### Interrupt handling cycle
 
-В начале каждого такта происходит поиск номера такта в расписании прерываний. В случае если найдено совпадение,
-прерывания разрешены и процессор находится в состоянии не запрещающем прерывания, происходит
-установка флага запроса прерывания, а в `input_buffer` в `data-path` записывается пришедший
-символ.
+At the beginning of each tick, the interrupt schedule is checked for the current tick number. If a match is found,
+interrupts are enabled, and the CPU is in a state that allows interrupts, the interrupt request flag is set and the
+incoming character is written into the `input_buffer` in `data-path`.
 
-> Механика установки флага вместо мгновенной смены состояния была введена для решения двух проблем:
+> Using a flag instead of an immediate state switch was introduced to solve two problems:
 >
->1. Предотвращение перехода к циклу прерывания во время исполнения много-тактовой инструкции (например работы с памятью)
->2. Обеспечение возможности запомнить факт запроса прерывания, даже если нет возможности обработать его прямо сейчас
+> 1. Prevent entering the interrupt cycle during a multi-cycle instruction (e.g. memory access)
+> 2. Preserve the fact that an interrupt was requested even if it cannot be handled right now
 
-В случае если флаг запроса прерываний установлен, состояние процессора сейчас `NORMAL` и шаг (`step`) равен нулю (то
-есть мы не внутри много-тактовой инструкции) происходит смена состояния на `INT_ENTER` и переход на следующий такт.
+If the interrupt request flag is set, the CPU state is `NORMAL`, and `step` equals zero (i.e., we are not inside a
+multi-cycle instruction), the CPU switches to `INT_ENTER` and moves to the next tick.
 
-Когда процессор находится в состоянии `INT_ENTER` выполняется сохранение всех регистров общего
-назначения в `shadow register file`. В одном такте с этой операцией происходит сохранение значения регистра `PC` в
-регистр `PC_BUF`. В следующем такте происходит запись значения из регистра `INT_ADDR` в регистр `PC`, а состояние
-процессора меняется на `INT_BODY`.
+In state `INT_ENTER`, all general-purpose registers are saved into the `shadow register file`. In the same tick, the
+current `PC` is saved into `PC_BUF`. In the next tick, `INT_ADDR` is written into `PC`, and the CPU state changes to
+`INT_BODY`.
 
-В состоянии `INT_BODY` процессор так же как и в состоянии `NORMAL` последовательно выполняет инструкции. Разница только
-в том, что прерывания в нём запрещены.
+In state `INT_BODY`, the CPU executes instructions sequentially just like in `NORMAL`. The only difference is that
+interrupts are disabled.
 
-Для выхода из подпрограммы обработки прерывания определена специальная инструкция `rint`, при вызове которой происходит
-восстановление значений регистров общего назначения из `shadow register file`, и в одном такте с этим в регистр `PC`
-записывается значение из регистра `PC_BUF` а состояние процессора меняется на `NORMAL`.
+To exit the interrupt handler, the special instruction `rint` is defined: it restores general-purpose registers from the
+`shadow register file`, and in the same tick writes `PC_BUF` back into `PC` and sets the CPU state to `NORMAL`.
 
 ---
 
-Сигналы реализованы в виде методов класса, при этом так как в зависимости от конфигурации мультиплексоров сигналы могу
-иметь разный эффект то возможно несколько реализаций одного и того же сигнала.
+Signals are implemented as class methods. Since signals may have different effects depending on multiplexer
+configuration, there may be multiple implementations of the same signal.
 
-#### Сигналы Control Unit
+#### Control Unit signals
 
-- `latch_pc` -- защёлкнуть значение счётчика команд. В зависимости от конфигурации мультиплексоров
-  возможны следующие варианты:
-    - `latch_pc_seq` -- защёлкнуть значение счётчика команд, увеличенное на единицу
-    - `latch_pc_imm` -- защёлкнуть значение счётчика команд, смещённое относительно текущего на значение `imm`
-    - `latch_pc_reg` -- защёлкнуть значение счётчика команд, смещённое относительно значения в регистре на значение
-      `imm`
-    - `latch_pc_buf` -- защёлкнуть значение счётчика команд из буфера счётчика команд
-    - `latch_pc_interrupt` -- защёлкнуть значение счётчика команд адресом прерывания обработчика прерываний
-- `latch_pc_interrupt_buffer` -- защёлкнуть буфер счётчика команд текущим значением счётчика
-- `rem_int_rq` -- сброс флага запроса прерывания
-- `set_int_en` -- установка флага разрешения прерываний
-- `rem_int_en` -- сброс флага разрешения прерываний
-- `shift_state` -- переключение состояния процессора
+* `latch_pc` -- latch the program counter. Depending on multiplexer configuration, the following variants are possible:
 
-### Особенности работы модели
+  * `latch_pc_seq` -- latch the program counter incremented by one
+  * `latch_pc_imm` -- latch the program counter shifted by immediate `imm`
+  * `latch_pc_reg` -- latch the program counter shifted by `imm` relative to a register value
+  * `latch_pc_buf` -- latch the program counter from the PC buffer
+  * `latch_pc_interrupt` -- latch the program counter with the interrupt handler address
+* `latch_pc_interrupt_buffer` -- latch the PC buffer with the current PC value
+* `rem_int_rq` -- clear the interrupt request flag
+* `set_int_en` -- set the interrupt enable flag
+* `rem_int_en` -- clear the interrupt enable flag
+* `shift_state` -- switch the CPU state
 
-- Цикл симуляции осуществляется в функции `simulation` в файле [machine.py](/src/machine/machine.py)
-- Шаг моделирования соответствует одной инструкции с выводом состояния в журнал
-- Для журнала состояний процессора используется стандартный модуль `logging`
-- Количество инструкций для моделирования лимитировано
-- Остановка моделирования осуществляется при:
-    - превышении лимита количества выполняемых инструкций
-    - исключении `StopIteration` -- если выполнена инструкция `halt`
-    - обращении к памяти по несуществующему адресу
-    - чтении из порта вывода или печати в порт ввода
+### Model runtime features
 
-## Тестирование
+* Simulation loop is implemented in function `simulation` in file [machine.py](/src/machine/machine.py)
+* One simulation step corresponds to one instruction with state output to the log
+* Processor state logging uses the standard `logging` module
+* The number of simulated instructions is limited
+* Simulation stops when:
 
-Тестирование выполняется при помощи golden test-ов.
+  * the instruction execution limit is exceeded
+  * `StopIteration` is raised (when `halt` is executed)
+  * accessing a non-existent memory address
+  * reading from the output port or printing to the input port
 
-Реализованы в: [golden_bf_test.py](./test/golden_test.py).
+## Testing
 
-Конфигурации:
+Testing is performed using golden tests ✅
 
-- [golden/alg.yaml](test/golden/alg.yaml)
-- [golden/cat.yaml](test/golden/cat.yaml)
-- [golden/extended.yaml](test/golden/extended.yaml)
-- [golden/hello.yaml](test/golden/hello.yaml)
-- [golden/hello_user_name.yaml](test/golden/hello_user_name.yaml)
-- [golden/sort.yaml](test/golden/sort.yaml)
-- [golden/cat_int_in_int.yaml](test/golden/cat_int_in_int.yaml)
+Implemented in: [golden_bf_test.py](./test/golden_test.py).
 
-Для проверки особенностей работы с прерываниями был добавлен тест, в котором прерывание происходит с одним символом,
-однако на момент фактического чтения данных символ уже другой. Данный тест приведён в файле [golden/cat_int_in_int.yaml](test/golden/cat_int_in_int.yaml).
+Configurations:
 
-Запустить тесты: `poetry run pytest . -v`
+* [golden/alg.yaml](test/golden/alg.yaml)
+* [golden/cat.yaml](test/golden/cat.yaml)
+* [golden/extended.yaml](test/golden/extended.yaml)
+* [golden/hello.yaml](test/golden/hello.yaml)
+* [golden/hello_user_name.yaml](test/golden/hello_user_name.yaml)
+* [golden/sort.yaml](test/golden/sort.yaml)
+* [golden/cat_int_in_int.yaml](test/golden/cat_int_in_int.yaml)
 
-GitHub Actions при совершении `push`-а автоматически
+To test interrupt handling behavior, a test was added where an interrupt happens with one character, but at the moment of
+actual reading the character is already different. This test is located in
+[golden/cat_int_in_int.yaml](test/golden/cat_int_in_int.yaml).
 
-- запускает golden-тесты (задание `test`)
-- проверяет форматирование Python и запускает линтеры (`ruff`)
-- проверяет форматирование Markdown (`markdownlint`)
+Run tests: `poetry run pytest . -v`
 
-Конфигурация для GitHub Actions находится в файлах [python.yaml](.github/workflows/python.yaml)
-и [markdown.yaml](.github/workflows/markdown.yaml)
+GitHub Actions automatically on `push`
 
-Обновить конфигурацию golden tests:  `poetry run pytest . -v --update-goldens`
+* runs golden tests (job `test`)
+* checks Python formatting and runs linters (`ruff`)
+* checks Markdown formatting (`markdownlint`)
 
-Для удобства, основные команды тестирования вынесены в make файл. Доступные цели:
+GitHub Actions configuration is in files [python.yaml](.github/workflows/python.yaml)
+and [markdown.yaml](.github/workflows/markdown.yaml)
 
-- `format` -- выполнение форматирования через `try run ruff format`
-- `lint` -- запуск линтера через `try run ruff check --fix`
-- `test` -- запуск тестов через `try run pytest -v`
-- `test-update-golden` -- обновление тестов через `poetry run pytest . -v --update-goldens`
-- `coverage` -- запуск тестов и вывод тестового покрытия через
+Update golden tests config:  `poetry run pytest . -v --update-goldens`
+
+For convenience, main test commands are placed into a makefile. Available targets:
+
+* `format` -- run formatting via `try run ruff format`
+* `lint` -- run linter via `try run ruff check --fix`
+* `test` -- run tests via `try run pytest -v`
+* `test-update-golden` -- update tests via `poetry run pytest . -v --update-goldens`
+* `coverage` -- run tests and show coverage via
   `try run coverage run -m pytest . && poetry run coverage report -m`
 
-Цель по умолчанию выполняет проверку форматирования, запуск линтера и выполнение тестов.
+The default target runs formatting checks, linter, and tests.
 
-### Результаты тестирования
+### Test results
 
-Golden-тесты:
+Golden tests:
 
 ```shell
 $ poetry run coverage run -m pytest . -v
@@ -753,7 +756,7 @@ test/golden_test.py::test_translator_and_machine[golden/sort.yaml] PASSED [100%]
 ============================== 6 passed in 2.01s ===============================
 ```
 
-Покрытие:
+Coverage:
 
 ```shell
 $ poetry run coverage report -m
@@ -813,20 +816,20 @@ test/golden_test.py                                         44      0   100%
 TOTAL                                                     1808    161    91%
 ```
 
-### Алгоритмы согласно варианту
+### Algorithms according to the variant
 
-- [alg](examples/alg.fs)
-- [cat](examples/cat.fs)
-- [extended](examples/extended.fs)
-- [hello](examples/hello.fs)
-- [hello_user_name](examples/hello_user_name.fs)
-- [sort](examples/sort.fs)
+* [alg](examples/alg.fs)
+* [cat](examples/cat.fs)
+* [extended](examples/extended.fs)
+* [hello](examples/hello.fs)
+* [hello_user_name](examples/hello_user_name.fs)
+* [sort](examples/sort.fs)
 
-Также для более удобной работы с массивами и вводом-выводом были реализованы стандартные функции в
-файлах [io](examples/stdlib/io.fs) и [buffer](examples/stdlib/buffer.fs). Эти файлы могут быть подключены в любую
-программу при помощи `#include`, после чего функции из них станут доступны.
+Also, for more convenient work with arrays and I/O, standard functions were implemented in files
+[io](examples/stdlib/io.fs) and [buffer](examples/stdlib/buffer.fs). These files can be included into any program using
+`#include`, after which their functions become available.
 
-### Пример использования модели процессора
+### Example of using the CPU model
 
 ```bash
 $ ./src/machine/machine.py out/instructions.bin out/data.bin examples/hello_user_name.txt
